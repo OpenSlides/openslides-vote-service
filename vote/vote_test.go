@@ -8,6 +8,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/OpenSlides/openslides-go/datastore/dsfetch"
@@ -1757,7 +1758,21 @@ func TestVoteVote(t *testing.T) {
 		state: started
 		entitled_group_ids: [40]
 
+	poll/6:
+		title: poll with concurrent votes
+		config_id: poll_config_approval/78
+		visibility: open
+		sequential_number: 2
+		content_object_id: motion/5
+		meeting_id: 1
+		state: started
+		entitled_group_ids: [40]
+
 	poll_config_approval/77:
+		allow_abstain: true
+		onehundred_percent_base: valid
+
+	poll_config_approval/78:
 		allow_abstain: true
 		onehundred_percent_base: valid
 	`
@@ -1842,6 +1857,80 @@ func TestVoteVote(t *testing.T) {
 					t.Errorf("Expected 1 ballot ID, got %d", len(ballot.BallotIDs))
 				}
 
+				if len(ballot.BallotUserIDs) != 1 {
+					t.Errorf("Expected 1 ballot user ID, got %d", len(ballot.BallotUserIDs))
+				}
+			})
+
+			t.Run("Concurrent votes from the same user", func(t *testing.T) {
+				const n = 5
+
+				// A single pgx connection is not safe for concurrent use, so
+				// every vote gets its own service instance with its own
+				// connection and flow.
+				services := make([]*vote.Vote, 0, n)
+				for range n {
+					conn, err := pg.Conn(ctx)
+					if err != nil {
+						t.Fatalf("Error getting connection: %v", err)
+					}
+					defer conn.Close(ctx)
+
+					f, err := pg.Flow(ctx)
+					if err != nil {
+						t.Fatalf("Error getting flow: %v", err)
+					}
+					defer f.Close()
+
+					svc, _, err := vote.New(environment.ForTests{}, f, conn)
+					if err != nil {
+						t.Fatalf("Error creating vote service: %v", err)
+					}
+					services = append(services, svc)
+				}
+
+				var wg sync.WaitGroup
+				start := make(chan struct{})
+				errs := make(chan error, n)
+				for _, svc := range services {
+					wg.Add(1)
+					go func(svc *vote.Vote) {
+						defer wg.Done()
+						<-start
+						errs <- svc.Vote(ctx, 6, 30, strings.NewReader(`{"value":"No"}`))
+					}(svc)
+				}
+				close(start)
+				wg.Wait()
+				close(errs)
+
+				success := 0
+				for err := range errs {
+					if err == nil {
+						success++
+						continue
+					}
+					var errTyped vote.TypeError
+					if !errors.As(err, &errTyped) {
+						t.Errorf("Expected ErrDoubleVote, got: %v", err)
+						continue
+					}
+					if errTyped != vote.ErrDoubleVote {
+						t.Errorf("Got error type `%s`, expected `%s`", errTyped.Type(), vote.ErrDoubleVote.Type())
+					}
+				}
+				if success != 1 {
+					t.Errorf("Expected exactly one successful vote, got %d", success)
+				}
+
+				ds := dsmodels.New(flow)
+				ballot, err := ds.Poll(6).First(t.Context())
+				if err != nil {
+					t.Fatalf("Error: Getting poll: %v", err)
+				}
+				if len(ballot.BallotIDs) != 1 {
+					t.Errorf("Expected 1 ballot ID, got %d", len(ballot.BallotIDs))
+				}
 				if len(ballot.BallotUserIDs) != 1 {
 					t.Errorf("Expected 1 ballot user ID, got %d", len(ballot.BallotUserIDs))
 				}
