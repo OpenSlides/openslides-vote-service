@@ -1173,16 +1173,15 @@ func (v *Vote) Vote(ctx context.Context, pollID, requestUserID int, r io.Reader)
 		return MessageErrorf(ErrNotStarted, "Poll %d is not started", pollID)
 	}
 
-	// On the poll_ballot_user_t table, there is a constrain
-	// UNIQUE (poll_id, represented_meeting_user_id)
+	// On the poll_ballot_user_t table, there is a constraint
+	// UNIQUE (poll_id, represented_meeting_user_id).
 	insertBallotUserSQL := `
     INSERT INTO poll_ballot_user_t (poll_id, acting_meeting_user_id, represented_meeting_user_id)
     VALUES ($1, $2, $3)
-    ON CONFLICT (poll_id, represented_meeting_user_id) DO NOTHING
     RETURNING id`
 	var ballotUserID int
 	if err := tx.QueryRow(ctx, insertBallotUserSQL, pollID, actingMeetingUserID, representedMeetingUserID).Scan(&ballotUserID); err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
+		if isUniqueViolation(err) {
 			return MessageErrorf(ErrDoubleVote, "You can not vote again on poll %d", pollID)
 		}
 		return fmt.Errorf("insert ballot user: %w", err)
@@ -1196,10 +1195,18 @@ func (v *Vote) Vote(ctx context.Context, pollID, requestUserID int, r io.Reader)
 	}
 
 	if err := tx.Commit(ctx); err != nil {
+		if isUniqueViolation(err) {
+			return MessageErrorf(ErrDoubleVote, "You can not vote again on poll %d", pollID)
+		}
 		return fmt.Errorf("commit transaction: %w", err)
 	}
 
 	return nil
+}
+
+func isUniqueViolation(err error) bool {
+	var pgErr *pgconn.PgError
+	return errors.As(err, &pgErr) && pgErr.Code == "23505"
 }
 
 // encryptBallot encrypts the given value with AES using the key for secret polls.
