@@ -3,11 +3,9 @@ module github.com/OpenSlides/openslides-vote-service
 go 1.27.0
 
 require (
-	github.com/OpenSlides/openslides-go v0.0.0-20261130120703-ae10bb9c3b78
+	github.com/OpenSlides/openslides-go v0.0.0-20261211143702-032bf84abcfb
 	github.com/alecthomas/kong v1.17.0
-	github.com/gomodule/redigo v1.9.3
 	github.com/jackc/pgx/v5 v5.13.0
-	github.com/ory/dockertest/v4 v4.0.1
 	github.com/shopspring/decimal v1.6.0
 )
 
@@ -26,6 +24,7 @@ require (
 	github.com/go-logr/stdr v1.2.2 // indirect
 	github.com/goccy/go-yaml v1.19.2 // indirect
 	github.com/golang-jwt/jwt/v4 v4.5.2 // indirect
+	github.com/gomodule/redigo v1.9.3 // indirect
 	github.com/jackc/pgpassfile v1.0.0 // indirect
 	github.com/jackc/pgservicefile v0.0.0-20240606120523-5a60cdf6a761 // indirect
 	github.com/jackc/puddle/v2 v2.2.4 // indirect
@@ -36,6 +35,7 @@ require (
 	github.com/moby/moby/client v0.6.3 // indirect
 	github.com/opencontainers/go-digest v1.0.0 // indirect
 	github.com/opencontainers/image-spec v1.1.1 // indirect
+	github.com/ory/dockertest/v4 v4.0.1 // indirect
 	github.com/ostcar/topic v0.7.0 // indirect
 	github.com/rs/zerolog v1.35.1 // indirect
 	go.opentelemetry.io/auto/sdk v1.2.2 // indirect
