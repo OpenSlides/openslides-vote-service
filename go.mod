@@ -3,7 +3,7 @@ module github.com/OpenSlides/openslides-vote-service
 go 1.27.0
 
 require (
-	github.com/OpenSlides/openslides-go v0.0.0-20261216121137-11c5c3316410
+	github.com/OpenSlides/openslides-go v0.0.0-20261216174243-70a9b73bccd9
 	github.com/alecthomas/kong v1.17.0
 	github.com/jackc/pgx/v5 v5.13.0
 	github.com/shopspring/decimal v1.6.0
