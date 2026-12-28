@@ -6,7 +6,7 @@ require (
 	github.com/OpenSlides/openslides-go v0.0.0-20261216193030-b04a4fec590c
 	github.com/alecthomas/kong v1.17.0
 	github.com/gomodule/redigo v1.9.3
-	github.com/jackc/pgx/v5 v5.13.0
+	github.com/jackc/pgx/v5 v5.14.0
 	github.com/ory/dockertest/v4 v4.0.1
 	github.com/shopspring/decimal v1.6.0
 )
